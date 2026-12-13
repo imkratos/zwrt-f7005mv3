@@ -11,7 +11,7 @@
 
 ## 构建与下载
 
-- 每天北京时间 03:15 检查上游更新。推送编译配置或工作流也会触发构建。
+- 每天北京时间 02:00 检查上游更新。推送编译配置或工作流也会触发构建。
 - 在 [Actions](https://github.com/imkratos/zwrt-f7005mv3/actions/workflows/build.yml) 选 **Run workflow** 可立即检查。相同 ZWRT 提交与构建仓库提交已有发布时会跳过。
 - 两版都通过镜像校验后，工作流把固件、软件包清单和 `SHA256SUMS` 发布到 [Releases](https://github.com/imkratos/zwrt-f7005mv3/releases)。各版固件也会保存在对应的 Actions 构建产物中。
 
