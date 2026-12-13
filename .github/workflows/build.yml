@@ -3,7 +3,7 @@ name: Build ZWRT F7005MV3
 on:
   workflow_dispatch:
   schedule:
-    - cron: '15 19 * * *' # 北京时间 03:15
+    - cron: '0 18 * * *' # 北京时间 02:00
   push:
     branches: [main]
     paths:
