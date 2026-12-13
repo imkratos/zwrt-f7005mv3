@@ -7,7 +7,7 @@
 | `minimal` 精简版 | F7005MV3 上游基础配置，保留光口和板级驱动 | `*-minimal-squashfs-sysupgrade.bin`、`*-minimal-initramfs.itb` |
 | `honk` 插件版 | 额外集成 `honk`、`luci-app-honk` 和运行依赖，内核内置 BTF | `*-honk-squashfs-sysupgrade.bin` |
 
-插件版使用固定提交的 [Honk 软件源](https://github.com/kenzok8/openwrt-honk)。初次使用时可在 LuCI 的「服务 → Honk」配置并启动。
+初次使用时可在 LuCI 的「服务 → Honk」配置并启动。
 
 ## 构建与下载
 
@@ -18,3 +18,5 @@
 使用固件前请核对设备型号和 SHA256。升级与内存引导操作见 [ZWRT 的 F7005MV3 文档](https://github.com/fxfall/ZWRT/blob/next/docs/ttl-flash-f7005mv3.md)。
 
 构建流程参考 [NARIO520/zwrt-f7005mv3](https://github.com/NARIO520/zwrt-f7005mv3)。
+
+仅插件版在打包时从 [daeuniverse 官方 APK 源](https://openwrt.daeuniverse.org/zh-cn/) 安装 `honk`、`luci-app-honk` 和 `luci-i18n-daeuniverse-zh-cn`，保留公钥和带标签的软件源。快照版使用 25.12 源，实际安装版本见固件清单。

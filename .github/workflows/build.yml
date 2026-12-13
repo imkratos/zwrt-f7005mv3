@@ -21,7 +21,6 @@ concurrency:
 env:
   SOURCE_REPO: fxfall/ZWRT
   SOURCE_BRANCH: next
-  HONK_SHA: c01a072c2067cef50510b6ef149059a4ef33b1f2
 
 jobs:
   plan:
@@ -143,7 +142,6 @@ jobs:
           - **minimal** 精简版，包含升级固件、内存引导镜像和包清单。
           - **honk** 插件版，包含升级固件和包清单，额外集成 Honk 及 LuCI 管理界面。
           - [ZWRT 源码提交](https://github.com/$SOURCE_REPO/commit/$SOURCE_SHA)
-          - [Honk 打包提交](https://github.com/kenzok8/openwrt-honk/commit/$HONK_SHA)
           - [构建记录]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID)
           EOF
 

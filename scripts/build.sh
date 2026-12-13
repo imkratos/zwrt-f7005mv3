@@ -12,8 +12,8 @@ case "$variant" in
     echo 'CONFIG_TARGET_ROOTFS_INITRAMFS=y' >> .config
     ;;
   honk)
-    cp feeds.conf.default feeds.conf
-    printf '\nsrc-git honk https://github.com/kenzok8/openwrt-honk.git^%s\n' "$HONK_SHA" >> feeds.conf
+    cp "$project/scripts/install-honk.sh" .
+    perl -i -pe 'print "\t\$(FAKEROOT) bash \$(TOPDIR)/install-honk.sh \$(TARGET_DIR) \$(STAGING_DIR_HOST)/bin/apk\n" if /^\s*\$\(CP\) \$\(TARGET_DIR\) \$\(TARGET_DIR_ORIG\)$/' package/Makefile
     cat "$project/config/honk.config" >> .config
     ;;
   *)
@@ -22,9 +22,10 @@ case "$variant" in
     ;;
 esac
 
+cp .config "$RUNNER_TEMP/$variant.config"
 ./scripts/feeds update -a
 ./scripts/feeds install -a
-cp .config "$RUNNER_TEMP/$variant.config"
+cp "$RUNNER_TEMP/$variant.config" .config
 make defconfig
 
 while IFS= read -r setting; do
@@ -58,6 +59,7 @@ mkdir -p "$out"
 if [[ "$variant" == honk ]]; then
   grep -E '^honk[[:space:]]+-[[:space:]]' "${manifest[0]}"
   grep -E '^luci-app-honk[[:space:]]+-[[:space:]]' "${manifest[0]}"
+  grep -E '^luci-i18n-daeuniverse-zh-cn[[:space:]]+-[[:space:]]' "${manifest[0]}"
   kernel=(build_dir/target-*/linux-zte_zx279133/linux-*/vmlinux)
   readelf -SW "${kernel[@]}" | grep -E '[[:space:]]\.BTF[[:space:]]'
 else
