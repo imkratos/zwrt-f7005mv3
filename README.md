@@ -1,22 +1,30 @@
-# ZWRT F7005MV3 自动编译
+# ZWRT 固件 · ZTE ZXHN F7005MV3
 
-使用 GitHub Actions 为 ZTE ZXHN F7005MV3（`zte/zx279133`）编译固件。两版使用同一个 [ZWRT `next`](https://github.com/fxfall/ZWRT/tree/next) 提交。
+[下载最新固件](https://github.com/imkratos/zwrt-f7005mv3/releases/latest) · [查看构建状态](https://github.com/imkratos/zwrt-f7005mv3/actions/workflows/build.yml) · [升级与内存引导指南](https://github.com/fxfall/ZWRT/blob/next/docs/ttl-flash-f7005mv3.md)
 
-| 版本 | 集成内容 | 固件文件 |
-| --- | --- | --- |
-| `minimal` 精简版 | F7005MV3 上游基础配置，保留光口和板级驱动 | `*-minimal-squashfs-sysupgrade.bin`、`*-minimal-initramfs.itb` |
-| `honk` 插件版 | 额外集成 `honk`、`luci-app-honk` 和运行依赖，内核内置 BTF | `*-honk-squashfs-sysupgrade.bin` |
+本项目仅为 **ZTE ZXHN F7005MV3**（`zte/zx279133`）构建固件。每次发布的精简版和 Honk 版都基于同一个 [ZWRT `next`](https://github.com/fxfall/ZWRT/tree/next) 提交。
 
-初次使用时可在 LuCI 的「服务 → Honk」配置并启动。
+## 选择固件
 
-## 构建与下载
+| 用途 | 下载文件 |
+| --- | --- |
+| 升级到精简版，保留光口和板级驱动 | `zwrt-f7005mv3-minimal-squashfs-sysupgrade.bin` |
+| 升级到 Honk 版，内置 Honk、LuCI 中文管理界面和内核 BTF | `zwrt-f7005mv3-honk-squashfs-sysupgrade.bin` |
+| 按上游指南从内存引导精简版 | `zwrt-f7005mv3-minimal-initramfs.itb` |
 
-- 每天北京时间 02:00 检查上游更新。推送编译配置或工作流也会触发构建。
-- 在 [Actions](https://github.com/imkratos/zwrt-f7005mv3/actions/workflows/build.yml) 选 **Run workflow** 可立即检查。相同 ZWRT 提交与构建仓库提交已有发布时会跳过。
-- 两版都通过镜像校验后，工作流把固件、软件包清单和 `SHA256SUMS` 发布到 [Releases](https://github.com/imkratos/zwrt-f7005mv3/releases)。各版固件也会保存在对应的 Actions 构建产物中。
+使用前请核对设备型号，并用同一发布页的 `SHA256SUMS` 校验下载文件。每版的 `.manifest` 列出了实际打包的软件及版本。首次使用 Honk 时，在 LuCI 的 **服务 → Honk** 中配置并启动。
 
-使用固件前请核对设备型号和 SHA256。升级与内存引导操作见 [ZWRT 的 F7005MV3 文档](https://github.com/fxfall/ZWRT/blob/next/docs/ttl-flash-f7005mv3.md)。
+## Honk 版本与源码编译
+
+工作流从 [Honk 版本标签](https://github.com/daeuniverse/honk/tags)中选取版本号最高的正式版、RC 或 beta，排除 debug。主版本号、次版本号和修订号相同时，优先级为 **正式版 > RC > beta**。每次构建锁定标签对应的提交，发布说明中可查看 Honk 和 ZWRT 的源码链接。
+
+ZWRT 使用[固定版本的 OpenWrt 包定义](https://github.com/daeuniverse/openwrt-packages/tree/2feceaca37f9f54754a95a574a86220f508854ac)编译 Honk 核心、eBPF 程序、LuCI 管理界面和中文翻译。内嵌的 Doona 面板使用 Honk 指定并校验 SHA256 的前端资源。打包时无需从第三方 APK 源安装 Honk，固件也不会预置该源及其公钥。
+
+## 自动构建与发布
+
+- 每天北京时间 **02:00** 检查更新。即使 ZWRT 没有变化，Honk 发布新版本也会触发构建。
+- 向 `main` 推送[构建配置](config/)、[脚本](scripts/)或[工作流](.github/workflows/build.yml)的改动会触发检查。也可以在 [Actions](https://github.com/imkratos/zwrt-f7005mv3/actions/workflows/build.yml) 中选择 **Run workflow** 手动检查。
+- 如果 ZWRT 提交、本仓库提交、Honk 标签及其对应提交与已有发布完全一致，工作流会跳过构建。
+- 两版都通过构建检查后，工作流将镜像、软件包清单和校验文件发布到 [Releases](https://github.com/imkratos/zwrt-f7005mv3/releases)。各版构建产物在 Actions 中保留 30 天。
 
 构建流程参考 [NARIO520/zwrt-f7005mv3](https://github.com/NARIO520/zwrt-f7005mv3)。
-
-仅插件版在打包时从 [daeuniverse 官方 APK 源](https://openwrt.daeuniverse.org/zh-cn/) 安装 `honk`、`luci-app-honk` 和 `luci-i18n-daeuniverse-zh-cn`，保留公钥和带标签的软件源。快照版使用 25.12 源，实际安装版本见固件清单。

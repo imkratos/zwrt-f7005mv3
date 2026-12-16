@@ -12,8 +12,9 @@ case "$variant" in
     echo 'CONFIG_TARGET_ROOTFS_INITRAMFS=y' >> .config
     ;;
   honk)
-    cp "$project/scripts/install-honk.sh" .
-    perl -i -pe 'print "\t\$(FAKEROOT) bash \$(TOPDIR)/install-honk.sh \$(TARGET_DIR) \$(STAGING_DIR_HOST)/bin/apk\n" if /^\s*\$\(CP\) \$\(TARGET_DIR\) \$\(TARGET_DIR_ORIG\)$/' package/Makefile
+    # 上游包定义使用 APK 版本格式，例如 v0.1.0-beta.7 对应 0.1.0_beta7。
+    HONK_VERSION=$(echo "${HONK_GIT_TAG#v}" | tr '[:upper:]' '[:lower:]' | sed -E 's/[.-](beta|rc)\.?/_\1/')
+    export HONK_VERSION
     cat "$project/config/honk.config" >> .config
     ;;
   *)
@@ -57,7 +58,8 @@ out="$project/out"
 prefix="zwrt-f7005mv3-$variant"
 mkdir -p "$out"
 if [[ "$variant" == honk ]]; then
-  grep -E '^honk[[:space:]]+-[[:space:]]' "${manifest[0]}"
+  test -s build_dir/target-*/honk-"$HONK_VERSION"/honk-core
+  grep -F "honk - $HONK_VERSION-r" "${manifest[0]}" | grep '^honk '
   grep -E '^luci-app-honk[[:space:]]+-[[:space:]]' "${manifest[0]}"
   grep -E '^luci-i18n-daeuniverse-zh-cn[[:space:]]+-[[:space:]]' "${manifest[0]}"
   kernel=(build_dir/target-*/linux-zte_zx279133/linux-*/vmlinux)
