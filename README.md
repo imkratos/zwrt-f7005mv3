@@ -24,7 +24,7 @@ ZWRT 使用[固定版本的 OpenWrt 包定义](https://github.com/daeuniverse/op
 
 - 每天北京时间 **02:00** 检查更新。即使 ZWRT 没有变化，Honk 发布新版本也会触发构建。
 - 向 `main` 推送[构建配置](config/)、[脚本](scripts/)或[工作流](.github/workflows/build.yml)的改动会触发检查。也可以在 [Actions](https://github.com/imkratos/zwrt-f7005mv3/actions/workflows/build.yml) 中选择 **Run workflow** 手动检查。
-- 如果 ZWRT 提交、本仓库提交、Honk 标签及其对应提交与已有发布完全一致，工作流会跳过构建。
-- 两版都通过构建检查后，工作流将镜像、软件包清单和校验文件发布到 [Releases](https://github.com/imkratos/zwrt-f7005mv3/releases)。各版构建产物在 Actions 中保留 30 天。
+- 如果 ZWRT 提交、本仓库提交、Honk 标签及其对应提交与最新发布完全一致，工作流会跳过构建。
+- 两版都通过检查后，工作流更新[最新 Release](https://github.com/imkratos/zwrt-f7005mv3/releases/latest) 的固件、软件包清单和校验文件。只复用一个 `latest` 标签，指向本次构建使用的仓库提交。发布成功后清理旧的 `f7005mv3-*` Release 和对应标签。
 
 构建流程参考 [NARIO520/zwrt-f7005mv3](https://github.com/NARIO520/zwrt-f7005mv3)。

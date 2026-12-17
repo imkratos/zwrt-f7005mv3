@@ -31,7 +31,7 @@ jobs:
       source_sha: ${{ steps.source.outputs.sha }}
       honk_tag: ${{ steps.source.outputs.honk_tag }}
       honk_sha: ${{ steps.source.outputs.honk_sha }}
-      tag: ${{ steps.source.outputs.tag }}
+      build_id: ${{ steps.source.outputs.build_id }}
     steps:
       - name: Resolve source and check Releases
         id: source
@@ -55,22 +55,19 @@ jobs:
             exit 1
           fi
           echo "Honk $honk_tag ($honk_sha)"
-          tag="f7005mv3-${sha:0:12}-${GITHUB_SHA:0:12}-honk-$honk_tag-${honk_sha:0:12}"
-          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>&1); then
-            if [[ "$draft" == false ]]; then
-              echo "Release $tag 已存在，跳过构建。"
-              exit 0
-            fi
-          elif [[ "$draft" != 'release not found' ]]; then
-            printf '%s\n' "$draft" >&2
-            exit 1
+          build_id="$sha-$GITHUB_SHA-$honk_tag-$honk_sha"
+          notes=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == "latest" and .draft == false) | .body')
+          if [[ "$notes" == *"<!-- build: $build_id -->"* ]]; then
+            echo "latest 已包含相同构建，跳过编译。"
+            exit 0
           fi
-          printf 'sha=%s\ntag=%s\n' "$sha" "$tag" >> "$GITHUB_OUTPUT"
+          printf 'sha=%s\nbuild_id=%s\n' "$sha" "$build_id" >> "$GITHUB_OUTPUT"
           printf 'honk_tag=%s\nhonk_sha=%s\n' "$honk_tag" "$honk_sha" >> "$GITHUB_OUTPUT"
 
   build:
     needs: plan
-    if: needs.plan.outputs.tag != ''
+    if: needs.plan.outputs.build_id != ''
     name: Build ${{ matrix.variant }}
     runs-on: ubuntu-24.04
     timeout-minutes: 355
@@ -193,7 +190,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.plan.outputs.tag }}
+          BUILD_ID: ${{ needs.plan.outputs.build_id }}
           SOURCE_SHA: ${{ needs.plan.outputs.source_sha }}
           HONK_GIT_TAG: ${{ needs.plan.outputs.honk_tag }}
           HONK_SHA: ${{ needs.plan.outputs.honk_sha }}
@@ -206,19 +203,32 @@ jobs:
           - **honk** 插件版，包含升级固件和包清单，集成源码编译的 [Honk $HONK_GIT_TAG](https://github.com/daeuniverse/honk/commit/$HONK_SHA) 及 LuCI 管理界面。
           - [ZWRT 源码提交](https://github.com/$SOURCE_REPO/commit/$SOURCE_SHA)
           - [构建记录]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID)
+
+          <!-- build: $BUILD_ID -->
           EOF
 
-          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>&1); then
-            if [[ "$draft" == true ]]; then
-              gh release upload "$TAG" --clobber -- *.bin *.itb *.manifest SHA256SUMS
-              gh release edit "$TAG" --draft=false --latest
+          title="ZWRT F7005MV3 ${SOURCE_SHA:0:12} · Honk $HONK_GIT_TAG"
+          if draft=$(gh release view latest --json isDraft --jq .isDraft 2>&1); then
+            gh release upload latest --clobber -- *.bin *.itb *.manifest SHA256SUMS
+            if [[ "$draft" == false ]]; then
+              gh api --method PATCH "repos/$GH_REPO/git/refs/tags/latest" \
+                -f sha="$GITHUB_SHA" -F force=true --silent
             fi
+            gh release edit latest --target "$GITHUB_SHA" --draft=false --latest \
+              --title "$title" --notes-file "$RUNNER_TEMP/release.md"
           elif [[ "$draft" == 'release not found' ]]; then
-            gh release create "$TAG" --target "$GITHUB_SHA" --latest \
-              --title "ZWRT F7005MV3 ${SOURCE_SHA:0:12} · Honk $HONK_GIT_TAG" --notes-file "$RUNNER_TEMP/release.md" \
+            gh release create latest --target "$GITHUB_SHA" --latest \
+              --title "$title" --notes-file "$RUNNER_TEMP/release.md" \
               -- *.bin *.itb *.manifest SHA256SUMS
           else
             printf '%s\n' "$draft" >&2
             exit 1
           fi
-          echo "$GITHUB_SERVER_URL/$GH_REPO/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "$GITHUB_SERVER_URL/$GH_REPO/releases/latest" >> "$GITHUB_STEP_SUMMARY"
+
+          old_tags=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.tag_name | startswith("f7005mv3-")) | .tag_name')
+          while IFS= read -r tag; do
+            [[ -n "$tag" ]] || continue
+            gh release delete "$tag" --yes --cleanup-tag
+          done <<< "$old_tags"
